@@ -21,6 +21,7 @@ namespace Codebound.EditorTools
         static readonly Color ButtonDisabled = new Color(0.35f, 0.35f, 0.35f, 0.6f);
 
         const string ArtFolder = "Assets/_Project/Art";
+        const int MaxSkinSwatches = 5;
         static Sprite _frameBrown;
         static Sprite _frameDark;
         static TMP_FontAsset _uiFont;
@@ -122,18 +123,29 @@ namespace Codebound.EditorTools
                 CreateButton(nameLookPanel.transform, "Look1Button", "Look 1", new Vector2(-220, 170), new Vector2(300, 300)),
                 CreateButton(nameLookPanel.transform, "Look2Button", "Look 2", new Vector2(220, 170), new Vector2(300, 300))
             };
-            AddPortrait(lookButtons[0], look1);
-            AddPortrait(lookButtons[1], look2);
+            var lookPortraits = new[] { AddPortrait(lookButtons[0], look1), AddPortrait(lookButtons[1], look2) };
             var selectedLabels = new[]
             {
                 CreateText(nameLookPanel.transform, "Look1Selected", "Selected", 32, new Vector2(-220, 0), new Vector2(300, 40), NoticeColor),
                 CreateText(nameLookPanel.transform, "Look2Selected", string.Empty, 32, new Vector2(220, 0), new Vector2(300, 40), NoticeColor)
             };
-            var nameInput = CreateInputField(nameLookPanel.transform, "NameInput", "Apprentice", new Vector2(0, -110), new Vector2(600, 70));
-            var counterText = CreateText(nameLookPanel.transform, "CounterText", "0/16", 32, new Vector2(420, -110), new Vector2(160, 50), HintColor);
-            var previewText = CreateText(nameLookPanel.transform, "PreviewText", string.Empty, 34, new Vector2(0, -215), new Vector2(1600, 120), HintColor);
-            var nameLookStart = CreateButton(nameLookPanel.transform, "StartButton", "Start", new Vector2(-240, -380), new Vector2(420, 70));
-            var nameLookBack = CreateButton(nameLookPanel.transform, "BackButton", "Back", new Vector2(240, -380), new Vector2(420, 70));
+
+            // Skin tone row: always MaxSkinSwatches buttons; the controller hides the ones the catalog does not use.
+            var skinButtons = new Button[MaxSkinSwatches];
+            var skinSwatches = new Image[MaxSkinSwatches];
+            for (var i = 0; i < MaxSkinSwatches; i++)
+            {
+                var x = (i - (MaxSkinSwatches - 1) / 2f) * 90f;
+                skinButtons[i] = CreateButton(nameLookPanel.transform, "Skin" + (i + 1) + "Button", string.Empty, new Vector2(x, -60), new Vector2(64, 64));
+                skinSwatches[i] = AddSwatch(skinButtons[i]);
+            }
+            var skinLabel = CreateText(nameLookPanel.transform, "SkinLabel", "Skin: Original", 32, new Vector2(0, -118), new Vector2(600, 40), NoticeColor);
+
+            var nameInput = CreateInputField(nameLookPanel.transform, "NameInput", "Apprentice", new Vector2(0, -190), new Vector2(600, 70));
+            var counterText = CreateText(nameLookPanel.transform, "CounterText", "0/16", 32, new Vector2(420, -190), new Vector2(160, 50), HintColor);
+            var previewText = CreateText(nameLookPanel.transform, "PreviewText", string.Empty, 34, new Vector2(0, -290), new Vector2(1600, 120), HintColor);
+            var nameLookStart = CreateButton(nameLookPanel.transform, "StartButton", "Start", new Vector2(-240, -420), new Vector2(420, 70));
+            var nameLookBack = CreateButton(nameLookPanel.transform, "BackButton", "Back", new Vector2(240, -420), new Vector2(420, 70));
 
             var nameLook = nameLookPanel.AddComponent<NameLookPanelController>();
             var nameLookSo = new SerializedObject(nameLook);
@@ -142,6 +154,10 @@ namespace Codebound.EditorTools
             Assign(nameLookSo, "_previewText", previewText);
             AssignArray(nameLookSo, "_lookButtons", lookButtons);
             AssignArray(nameLookSo, "_selectedLabels", selectedLabels);
+            AssignArray(nameLookSo, "_lookPortraits", lookPortraits);
+            AssignArray(nameLookSo, "_skinButtons", skinButtons);
+            AssignArray(nameLookSo, "_skinSwatches", skinSwatches);
+            Assign(nameLookSo, "_skinLabel", skinLabel);
             Assign(nameLookSo, "_startButton", nameLookStart);
             Assign(nameLookSo, "_backButton", nameLookBack);
             nameLookSo.ApplyModifiedPropertiesWithoutUndo();
@@ -309,7 +325,22 @@ namespace Codebound.EditorTools
             return button;
         }
 
-        static void AddPortrait(Button button, Sprite sprite)
+        // A colored square inside the frame of a skin button; the controller sets its color from SkinCatalog.
+        static Image AddSwatch(Button button)
+        {
+            var go = new GameObject("Swatch", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(button.transform, false);
+            Stretch((RectTransform)go.transform);
+            var rect = (RectTransform)go.transform;
+            rect.offsetMin = new Vector2(10, 10);
+            rect.offsetMax = new Vector2(-10, -10);
+            var image = go.GetComponent<Image>();
+            image.color = Color.white;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        static Image AddPortrait(Button button, Sprite sprite)
         {
             var go = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(button.transform, false);
@@ -326,6 +357,7 @@ namespace Codebound.EditorTools
             label.alignment = TextAlignmentOptions.Bottom;
             label.fontSize = 30;
             label.margin = new Vector4(0, 0, 0, 14);
+            return image;
         }
 
         static string ReadCredits()

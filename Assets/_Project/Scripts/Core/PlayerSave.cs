@@ -11,6 +11,8 @@ namespace Codebound.Core
         public int version = CurrentVersion;
         public string playerName;
         public int lookId;
+        // Skin tone from SkinCatalog (old saves have no such field and read as the original skin, 0).
+        public int skinId;
         // Set once the player has seen the ending (old saves have no such field and read as false).
         public bool endingSeen;
         public List<RoomProgress> progress = new List<RoomProgress>();

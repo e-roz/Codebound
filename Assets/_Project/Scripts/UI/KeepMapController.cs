@@ -107,7 +107,7 @@ namespace Codebound.UI
         {
             var progress = _save.progress;
             var look = LookCatalog.Normalize(_save.lookId);
-            if (look < _lookSprites.Length) _portrait.sprite = _lookSprites[look];
+            if (look < _lookSprites.Length) _portrait.sprite = SpriteRecolor.WithSkin(_lookSprites[look], _save.skinId);
 
             _nameText.text = _save.playerName;
             _starsText.text = $"Stars {UnlockRules.TotalStars(Chapters, progress)} / {UnlockRules.MaxStars(Chapters)}";

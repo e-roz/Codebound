@@ -6,6 +6,7 @@
         "UnityEditor.TestRunner",
         "Codebound.Core",
         "Codebound.App",
+        "Codebound.UI",
         "Codebound.Editor"
     ],
     "includePlatforms": [

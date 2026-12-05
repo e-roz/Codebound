@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Codebound.Core;
 using TMPro;
 using UnityEngine;
@@ -17,10 +18,16 @@ namespace Codebound.UI
         [SerializeField] TMP_Text _previewText;
         [SerializeField] Button[] _lookButtons;
         [SerializeField] TMP_Text[] _selectedLabels;
+        [SerializeField] Image[] _lookPortraits;
+        [SerializeField] Button[] _skinButtons;
+        [SerializeField] Image[] _skinSwatches;
+        [SerializeField] TMP_Text _skinLabel;
         [SerializeField] Button _startButton;
         [SerializeField] Button _backButton;
 
         int _selectedLook = LookCatalog.DefaultId;
+        int _selectedSkin = SkinCatalog.DefaultId;
+        Sprite[] _baseLookSprites;
 
         public event Action<PlayerSave> Started;
         public event Action Cancelled;
@@ -42,6 +49,17 @@ namespace Codebound.UI
                 _lookButtons[i].onClick.AddListener(() => SelectLook(index));
             }
 
+            // Remember the sprites as drawn, so every skin is recolored from the original and never from a recolor.
+            _baseLookSprites = _lookPortraits.Select(p => p.sprite).ToArray();
+            for (var i = 0; i < _skinButtons.Length; i++)
+            {
+                var index = i;
+                var inUse = i < SkinCatalog.Skins.Count;
+                _skinButtons[i].gameObject.SetActive(inUse);
+                if (inUse) _skinSwatches[i].color = ToColor(SkinCatalog.Skins[i].Light);
+                _skinButtons[i].onClick.AddListener(() => SelectSkin(index));
+            }
+
             _startButton.onClick.AddListener(OnStartClicked);
             _backButton.onClick.AddListener(() => Cancelled?.Invoke());
         }
@@ -50,6 +68,7 @@ namespace Codebound.UI
         {
             _nameInput.text = string.Empty;
             SelectLook(LookCatalog.DefaultId);
+            SelectSkin(SkinCatalog.DefaultId);
             Refresh();
         }
 
@@ -67,7 +86,8 @@ namespace Codebound.UI
             Started?.Invoke(new PlayerSave
             {
                 playerName = PlayerNameRules.Clean(_nameInput.text),
-                lookId = _selectedLook
+                lookId = _selectedLook,
+                skinId = _selectedSkin
             });
         }
 
@@ -84,6 +104,22 @@ namespace Codebound.UI
                 _selectedLabels[i].text = isSelected ? "Selected" : string.Empty;
             }
         }
+
+        void SelectSkin(int index)
+        {
+            _selectedSkin = SkinCatalog.Normalize(index);
+
+            for (var i = 0; i < _lookPortraits.Length; i++)
+                _lookPortraits[i].sprite = SpriteRecolor.WithSkin(_baseLookSprites[i], _selectedSkin);
+
+            for (var i = 0; i < _skinButtons.Length; i++)
+                _skinButtons[i].transform.localScale = i == _selectedSkin ? Vector3.one * 1.2f : Vector3.one * 0.85f;
+
+            _skinLabel.text = $"Skin: {SkinCatalog.Get(_selectedSkin).Label}";
+        }
+
+        static Color ToColor(int rgb) =>
+            new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         void Refresh()
         {
